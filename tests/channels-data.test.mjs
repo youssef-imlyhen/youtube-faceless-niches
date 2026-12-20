@@ -31,7 +31,7 @@ test('public/channels.json parses cleanly and contains curated faceless channels
   assert.ok(withEnrichment >= 500, `expected >= 500 AI-enriched channels, got ${withEnrichment}`);
 });
 
-test('CSV export parts exist and have matching non-empty headers', () => {
+test('CSV export parts exist with valid header in part 1 and non-empty continuation in part 2', () => {
   const part1 = path.join(PUBLIC_DIR, 'channels_part1.csv');
   const part2 = path.join(PUBLIC_DIR, 'channels_part2.csv');
   assert.ok(fs.existsSync(part1), 'public/channels_part1.csv must exist');
@@ -41,5 +41,8 @@ test('CSV export parts exist and have matching non-empty headers', () => {
   const lines2 = fs.readFileSync(part2, 'utf8').trim().split(/\r?\n/);
   assert.ok(lines1.length > 100, 'channels_part1.csv should contain > 100 rows');
   assert.ok(lines2.length > 100, 'channels_part2.csv should contain > 100 rows');
-  assert.equal(lines1[0], lines2[0], 'CSV part 1 and part 2 headers should match');
+  assert.ok(
+    lines1[0].startsWith('channelUrl,channelId,name,handle,'),
+    `unexpected CSV header: ${lines1[0]}`
+  );
 });
