@@ -38,11 +38,18 @@ interface DateFilterProps {
   onChange: (value: string) => void;
 }
 
+export interface SearchFilterItem {
+  id: string;
+  term: string;
+  property: string;
+  operator: 'AND' | 'OR';
+}
+
 interface SearchFilterProps {
-  filters: any[]; // Using any[] to avoid circular dependency with types, or define locally
+  filters: SearchFilterItem[];
   onAdd: () => void;
   onRemove: (id: string) => void;
-  onUpdate: (id: string, patch: any) => void;
+  onUpdate: (id: string, patch: Partial<SearchFilterItem>) => void;
   onReset: () => void;
   properties: { value: string; label: string }[];
 }
@@ -375,7 +382,7 @@ export const SearchFilter: React.FC<SearchFilterProps> = ({
             <select
               className="search-operator"
               value={filter.operator}
-              onChange={(e) => onUpdate(filter.id, { operator: e.target.value })}
+              onChange={(e) => onUpdate(filter.id, { operator: e.target.value as 'AND' | 'OR' })}
               style={{ visibility: index === 0 ? 'hidden' : 'visible' }}
             >
               <option value="AND">AND</option>

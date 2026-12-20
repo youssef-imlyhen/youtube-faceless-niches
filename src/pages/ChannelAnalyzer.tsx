@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import ChannelCard from '../components/ChannelCard';
 import { 
   FilterSection, 
@@ -26,7 +26,7 @@ interface PresetConfig {
   description: string;
   urgency: 'critical' | 'high' | 'moderate';
   filters: string[];
-  apply: (updateFilter: (key: keyof ReturnType<typeof useFilters>['filters'], value: any) => void) => void;
+  apply: (updateFilter: (key: keyof ReturnType<typeof useFilters>['filters'], value: number | string) => void) => void;
   color: 'success' | 'warning' | 'danger';
 }
 
@@ -42,7 +42,6 @@ const formatNumber = (num: number): string => {
 const ChannelAnalyzer: React.FC = () => {
   const [channelsData, setChannelsData] = useState<Channel[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [filteredChannels, setFilteredChannels] = useState<Channel[]>([]);
   const { filters, updateFilter, resetFilters } = useFilters();
 
   const [filtersExpanded, setFiltersExpanded] = useState<boolean>(true);
@@ -72,7 +71,6 @@ const ChannelAnalyzer: React.FC = () => {
       .then(res => res.json())
       .then((data: Channel[]) => {
         setChannelsData(data);
-        setFilteredChannels(data);
         setLoading(false);
       })
       .catch(err => {
@@ -81,8 +79,8 @@ const ChannelAnalyzer: React.FC = () => {
       });
   }, []);
 
-  useEffect(() => {
-    const filtered = channelsData.filter(channel => {
+  const filteredChannels = useMemo(() => {
+    return channelsData.filter(channel => {
       if (
         !channel.aiEnrichment ||
         !channel.aiEnrichment.estimatedRPM ||
@@ -165,8 +163,6 @@ const ChannelAnalyzer: React.FC = () => {
 
       return true;
     });
-
-    setFilteredChannels(filtered);
   }, [filters, channelsData]);
 
   const safeChannels = filteredChannels.filter(
@@ -273,7 +269,7 @@ const ChannelAnalyzer: React.FC = () => {
 
     resetFilters();
     preset.apply((key, value) => {
-      updateFilter(key as any, value);
+      updateFilter(key, value);
     });
     setActivePreset(presetKey);
     setFiltersExpanded(true);
@@ -499,7 +495,7 @@ const ChannelAnalyzer: React.FC = () => {
       ...rows.map(row =>
         headers
           .map(h => {
-            const raw = (row as any)[h];
+            const raw = (row as Record<string, unknown>)[h];
             if (raw === null || raw === undefined) return '';
             const str = String(raw).replace(/"/g, '""');
             return `"${str}"`;
@@ -539,7 +535,7 @@ const ChannelAnalyzer: React.FC = () => {
     const rows = getSelectedChannels().map(buildChannelExportRow);
 
     if (linksOnlyMode) {
-      const lines = rows.map((row: any) => {
+      const lines = rows.map(row => {
         const niches = row.nicheKeywords || '';
         return `${row.name} | ${row.url} | ${niches}`;
       });
@@ -577,9 +573,20 @@ const ChannelAnalyzer: React.FC = () => {
     });
   };
 
-  const updateSearchFilter = (id: string, patch: Partial<SearchFilterItem>) => {
+  const updateSearchFilter = (
+    id: string,
+    patch: Partial<{ term: string; property: string; operator: SearchLogicalOperator }>
+  ) => {
     setSearchFilters(prev =>
-      prev.map(f => (f.id === id ? { ...f, ...patch } : f))
+      prev.map(f =>
+        f.id === id
+          ? {
+              ...f,
+              ...patch,
+              property: (patch.property as SearchProperty) ?? f.property,
+            }
+          : f
+      )
     );
   };
 
@@ -1040,7 +1047,7 @@ const ChannelAnalyzer: React.FC = () => {
           filters={searchFilters}
           onAdd={addSearchFilter}
           onRemove={removeSearchFilter}
-          onUpdate={updateSearchFilter as any}
+          onUpdate={updateSearchFilter}
           onReset={resetSearchFilters}
           properties={[
             { value: 'name', label: 'Channel Name' },

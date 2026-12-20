@@ -27,6 +27,5 @@ jobs:
       - name: Verify channel dataset contracts
         run: node --test tests/channels-data.test.mjs
 
-      - name: Lint (advisory for pre-existing React 19 hook rules)
-        continue-on-error: true
+      - name: Lint
         run: npm run lint
